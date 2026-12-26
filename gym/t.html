@@ -1,0 +1,10 @@
+<!DOCTYPE html><title>t</title><pre id=o>...</pre><script>
+(async()=>{const U='https://dsalypeqiehsfbgldqam.supabase.co',K='sb_publishable_b2dN4psVHdlJlICobv9sOw_s--_jXme',o=[];
+const c=document.createElement('canvas');c.width=c.height=60;c.getContext('2d').fillRect(0,0,60,60);const b=await new Promise(r=>c.toBlob(r,'image/jpeg'));
+const p='test-gym/'+crypto.randomUUID()+'.jpg',H={apikey:K,'Content-Type':'image/jpeg'};
+let r=await fetch(U+'/storage/v1/object/shots/'+p,{method:'POST',headers:H,body:b});o.push('upload '+r.status+' '+await r.text());
+r=await fetch(U+'/storage/v1/object/shots/closed-gym/'+crypto.randomUUID()+'.jpg',{method:'POST',headers:H,body:b});o.push('other gym '+r.status);
+r=await fetch(U+'/storage/v1/object/shots/'+p,{headers:{apikey:K}});o.push('read back '+r.status);
+r=await fetch(U+'/rest/v1/requests?select=*',{headers:{apikey:K}});o.push('read forms '+r.status);
+r=await fetch(U+'/rest/v1/rpc/submit_request',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({p_slug:'test-gym',p_type:'new',p_name:'Check',p_phone:'03000000000',p_doj:new Date().toISOString().slice(0,10),p_shot:p})});o.push('submit '+r.status+' '+await r.text());
+document.getElementById('o').textContent=o.join('\n')+'\nDONE'})()</script>
