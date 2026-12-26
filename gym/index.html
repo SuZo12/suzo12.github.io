@@ -6,14 +6,15 @@
 <meta name="robots" content="noindex">
 <title>Gym membership form</title>
 <style>
+@font-face{font-family:Barlow;font-weight:400;src:url(barlow-400.woff2) format("woff2")}@font-face{font-family:Barlow;font-weight:600;src:url(barlow-600.woff2) format("woff2")}@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(barlow-condensed-700.woff2) format("woff2")}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0d1017);--ink:light-dark(#12151c,#f1f3f8);--line:light-dark(#dcdfe8,#2b3140);--card:light-dark(#f3f5fb,#171b26);--blue:#1238c9;--red:light-dark(#c4161c,#ff8a8a);--grn:light-dark(#0b7a3b,#6fdc9b)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-header{min-height:clamp(230px,40vw,340px);display:flex;align-items:end;color:#fff;background:linear-gradient(#0b1c6600,#0a165266 45%,#0a1652f2),url(gym.jpg) 62% 42%/cover #0a1652}
-.w{width:100%;max-width:560px;margin:0 auto;padding:18px 16px}h1{font-size:clamp(32px,10vw,42px);line-height:1.1;margin:0;overflow-wrap:anywhere}p{margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+header{min-height:clamp(230px,40vw,340px);display:flex;align-items:end;color:#fff;background:linear-gradient(#0b1c6600,#0a165266 45%,#0a1652f2),var(--ph,url(gym.jpg)) var(--pos,62% 42%)/cover #0a1652}
+.w{width:100%;max-width:560px;margin:0 auto;padding:18px 16px}h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700}h1{font-size:clamp(32px,10vw,42px);line-height:1.1;margin:0;overflow-wrap:anywhere}p{margin:0}
 form,main{display:grid;gap:16px}label{display:block;font-weight:600}
-input{display:block;font:16px system-ui,sans-serif;width:100%;min-height:48px;padding:10px 12px;margin-top:5px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
-button{font:600 17px system-ui,sans-serif;min-height:50px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+input{display:block;font:16px Barlow,system-ui,sans-serif;width:100%;min-height:48px;padding:10px 12px;margin-top:5px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+button{font:600 17px Barlow,system-ui,sans-serif;min-height:50px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .pri,.seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}button:disabled{opacity:.6}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}:focus-visible{outline:3px solid #ffd21f;outline-offset:2px}
 #err{color:var(--red);font-weight:600}#pic{max-height:200px;max-width:100%;border-radius:8px;margin-top:8px}
@@ -30,7 +31,7 @@ button{font:600 17px system-ui,sans-serif;min-height:50px;border-radius:8px;bord
 <label>Mobile number<input id="phone" inputmode="tel" autocomplete="tel" placeholder="03xx xxxxxxx"></label>
 <label class="n">Joining date<input id="doj" type="date"></label>
 <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600;padding:0 0 5px" id="feel">Payment</legend><div class="seg"><button type="button" id="online" aria-pressed="true">Online</button><button type="button" id="cash" aria-pressed="false">Cash</button></div></fieldset>
-<div id="sbox"><label>Payment screenshot (if you have one)<input id="shot" type="file" accept="image/*"></label><img id="pic" alt="Your screenshot" hidden></div>
+<div id="sbox"><div id="abox" hidden style="background:var(--card);border-radius:12px;padding:14px;margin-bottom:16px">Send the fee to:<br><b id="acct" style="white-space:pre-wrap;overflow-wrap:anywhere"></b><button type="button" id="copy" style="display:block;margin-top:10px;padding:0 16px">Copy</button></div><label>Payment screenshot (if you have one)<input id="shot" type="file" accept="image/*"></label><img id="pic" alt="Your screenshot" hidden></div>
 <p id="err" role="alert"></p>
 <button class="pri" id="go">Send form</button>
 <p style="font-size:14px">Only the gym owner and the Smart GYM admin can see your details and screenshot.</p>
@@ -49,6 +50,7 @@ const price=()=>{$('feel').textContent='Payment'+(type==='new'&&fee?', Rs '+Numb
 const mode=t=>{type=t;price();for(const k of['new','renew'])$(k).setAttribute('aria-pressed',k===t);document.querySelectorAll('.n').forEach(e=>e.hidden=t!=='new');err('')};
 const how=t=>{pay=t;for(const k of['online','cash'])$(k).setAttribute('aria-pressed',k===t);$('sbox').hidden=t==='cash';err('')};
 $('online').onclick=()=>how('online');$('cash').onclick=()=>how('cash');
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('acct').textContent);$('copy').textContent='Copied'}catch{$('copy').hidden=true}};
 $('new').onclick=()=>mode('new');$('renew').onclick=()=>mode('renew');
 const d=new Date();$('doj').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const phone=()=>{let n=$('phone').value.replace(/\D/g,'');if(n.startsWith('0092'))n=n.slice(4);else if(n.startsWith('92'))n=n.slice(2);return n.startsWith('3')?'0'+n:n};
@@ -66,8 +68,8 @@ $('f').onsubmit=async e=>{e.preventDefault();err('');const p=phone(),n=$('name')
  catch{err('The form was not sent. Check your internet and try again.')}
  $('go').disabled=false;$('go').textContent='Send form'};
 (async()=>{try{const[g]=await rpc('gym_public',{p_slug:slug});if(!g)return say('Gym not found','Please scan the QR code at the gym again.','var(--red)');
- $('gym').textContent=g.name;if(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/.test(g.photo||''))document.querySelector('header').style.backgroundImage='linear-gradient(#0b1c6600,#0a165266 45%,#0a1652f2),url('+URL_+'/storage/v1/object/public/photos/'+g.photo+')';document.title=g.name+' membership';if(!g.is_open)return say('Registration is closed for now','Please ask at the gym counter.','var(--red)');
- fee=g.fee;price();$('msg').hidden=true;$('f').hidden=false}
+ $('gym').textContent=g.name;if(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/.test(g.photo||'')){const h=document.querySelector('header').style;h.setProperty('--ph','url('+URL_+'/storage/v1/object/public/photos/'+g.photo+')');h.setProperty('--pos','center')}document.title=g.name+' membership';if(!g.is_open)return say('Registration is closed for now','Please ask at the gym counter.','var(--red)');
+ fee=g.fee;price();if(g.pay_info){$('acct').textContent=g.pay_info;$('abox').hidden=false}$('msg').hidden=true;$('f').hidden=false}
  catch{say('The form did not open','Check your internet and open the page again.','var(--red)')}})();
 }
 </script>
