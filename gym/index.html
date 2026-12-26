@@ -41,11 +41,12 @@ button{font:600 17px system-ui,sans-serif;min-height:50px;border-radius:8px;bord
 // This key is meant to be public. The database rules decide what it can do.
 const URL_='https://dsalypeqiehsfbgldqam.supabase.co',KEY='sb_publishable_b2dN4psVHdlJlICobv9sOw_s--_jXme';
 const $=i=>document.getElementById(i),slug=new URLSearchParams(location.search).get('g')||'';
-let type='new',pay='online',pic=null,path='';
+let fee=0,type='new',pay='online',pic=null,path='';
 const say=(h,p,c)=>{$('f').hidden=true;$('msg').hidden=false;$('msg').replaceChildren();const a=document.createElement('h2'),b=document.createElement('p');a.textContent=h;b.textContent=p;if(c)a.style.color=c;$('msg').append(a,b)};
 const rpc=async(n,b)=>{const r=await fetch(URL_+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw Error(r.status);return r.json()};
 const err=t=>{$('err').textContent=t};
-const mode=t=>{type=t;for(const k of['new','renew'])$(k).setAttribute('aria-pressed',k===t);document.querySelectorAll('.n').forEach(e=>e.hidden=t!=='new');err('')};
+const price=()=>{$('feel').textContent='Payment'+(type==='new'&&fee?', Rs '+Number(fee).toLocaleString('en-US'):'')};
+const mode=t=>{type=t;price();for(const k of['new','renew'])$(k).setAttribute('aria-pressed',k===t);document.querySelectorAll('.n').forEach(e=>e.hidden=t!=='new');err('')};
 const how=t=>{pay=t;for(const k of['online','cash'])$(k).setAttribute('aria-pressed',k===t);$('sbox').hidden=t==='cash';err('')};
 $('online').onclick=()=>how('online');$('cash').onclick=()=>how('cash');
 $('new').onclick=()=>mode('new');$('renew').onclick=()=>mode('renew');
@@ -66,7 +67,7 @@ $('f').onsubmit=async e=>{e.preventDefault();err('');const p=phone(),n=$('name')
  $('go').disabled=false;$('go').textContent='Form bhejein'};
 (async()=>{try{const[g]=await rpc('gym_public',{p_slug:slug});if(!g)return say('Gym nahi mila','Gym ka QR code dobara scan karein.','var(--red)');
  $('gym').textContent=g.name;if(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/.test(g.photo||''))document.querySelector('header').style.backgroundImage='linear-gradient(#0b1c6600,#0a165266 45%,#0a1652f2),url('+URL_+'/storage/v1/object/public/photos/'+g.photo+')';document.title=g.name+' membership';if(!g.is_open)return say('Registration filhal band hai','Gym ke counter par rabta karein.','var(--red)');
- $('feel').textContent='Payment, Rs '+Number(g.fee).toLocaleString('en-US');$('msg').hidden=true;$('f').hidden=false}
+ fee=g.fee;price();$('msg').hidden=true;$('f').hidden=false}
  catch{say('Form nahi khula','Internet check karke page dobara kholein.','var(--red)')}})();
 }
 </script>
