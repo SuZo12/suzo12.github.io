@@ -65,7 +65,7 @@ $('f').onsubmit=async e=>{e.preventDefault();err('');const p=phone(),n=$('name')
  catch{err('Form nahi gaya. Internet check karke dobara koshish karein.')}
  $('go').disabled=false;$('go').textContent='Form bhejein'};
 (async()=>{try{const[g]=await rpc('gym_public',{p_slug:slug});if(!g)return say('Gym nahi mila','Gym ka QR code dobara scan karein.','var(--red)');
- $('gym').textContent=g.name;document.title=g.name+' membership';if(!g.is_open)return say('Registration filhal band hai','Gym ke counter par rabta karein.','var(--red)');
+ $('gym').textContent=g.name;if(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/.test(g.photo||''))document.querySelector('header').style.backgroundImage='linear-gradient(#0b1c6600,#0a165266 45%,#0a1652f2),url('+URL_+'/storage/v1/object/public/photos/'+g.photo+')';document.title=g.name+' membership';if(!g.is_open)return say('Registration filhal band hai','Gym ke counter par rabta karein.','var(--red)');
  $('feel').textContent='Payment, Rs '+Number(g.fee).toLocaleString('en-US');$('msg').hidden=true;$('f').hidden=false}
  catch{say('Form nahi khula','Internet check karke page dobara kholein.','var(--red)')}})();
 }
