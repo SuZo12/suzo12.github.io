@@ -15,8 +15,8 @@ header{min-height:clamp(230px,40vw,340px);display:flex;align-items:end;color:#ff
 form,main{display:grid;gap:16px}label{display:block;font-weight:600}
 input{display:block;font:16px Barlow,system-ui,sans-serif;width:100%;min-height:48px;padding:10px 12px;margin-top:5px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 button{font:600 17px Barlow,system-ui,sans-serif;min-height:50px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-.pri,.seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}button:disabled{opacity:.6}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}:focus-visible{outline:3px solid #ffd21f;outline-offset:2px}
+.pri,.seg button[aria-pressed=true],#plans button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}button:disabled{opacity:.6}
+#plans button{display:flex;justify-content:space-between;align-items:center;padding:0 16px;text-align:left}.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}:focus-visible{outline:3px solid #ffd21f;outline-offset:2px}
 #err{color:var(--red);font-weight:600}#pic{max-height:200px;max-width:100%;border-radius:8px;margin-top:8px}
 .msg{text-align:center;padding:40px 0}.msg h2{margin:0 0 8px}[hidden]{display:none!important}
 </style>
@@ -30,6 +30,7 @@ button{font:600 17px Barlow,system-ui,sans-serif;min-height:50px;border-radius:8
 <label class="n">Name<input id="name" autocomplete="name" maxlength="80"></label>
 <label>Mobile number<input id="phone" inputmode="tel" autocomplete="tel" placeholder="03xx xxxxxxx"></label>
 <label class="n">Joining date<input id="doj" type="date"></label>
+<fieldset class="n" id="pbox" style="border:0;padding:0;margin:0" hidden><legend style="font-weight:600;padding:0 0 5px">Choose your plan</legend><div id="plans" style="display:grid;gap:6px"></div></fieldset>
 <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600;padding:0 0 5px" id="feel">Payment</legend><div class="seg"><button type="button" id="online" aria-pressed="true">Online</button><button type="button" id="cash" aria-pressed="false">Cash</button></div></fieldset>
 <div id="sbox"><div id="abox" hidden style="background:var(--card);border-radius:12px;padding:14px;margin-bottom:16px">Send the fee to:<br><b id="acct" style="white-space:pre-wrap;overflow-wrap:anywhere"></b><button type="button" id="copy" style="display:block;margin-top:10px;padding:0 16px">Copy</button></div><label>Payment screenshot (if you have one)<input id="shot" type="file" accept="image/*"></label><img id="pic" alt="Your screenshot" hidden></div>
 <p id="err" role="alert"></p>
@@ -42,12 +43,13 @@ button{font:600 17px Barlow,system-ui,sans-serif;min-height:50px;border-radius:8
 // This key is meant to be public. The database rules decide what it can do.
 const URL_='https://dsalypeqiehsfbgldqam.supabase.co',KEY='sb_publishable_b2dN4psVHdlJlICobv9sOw_s--_jXme';
 const $=i=>document.getElementById(i),slug=new URLSearchParams(location.search).get('g')||'';
-let fee=0,type='new',pay='online',pic=null,path='';
+let fee=0,plan='gym',plans=[],type='new',pay='online',pic=null,path='';
 const say=(h,p,c)=>{$('f').hidden=true;$('msg').hidden=false;$('msg').replaceChildren();const a=document.createElement('h2'),b=document.createElement('p');a.textContent=h;b.textContent=p;if(c)a.style.color=c;$('msg').append(a,b)};
 const rpc=async(n,b)=>{const r=await fetch(URL_+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw Error(r.status);return r.json()};
 const err=t=>{$('err').textContent=t};
 const price=()=>{$('feel').textContent='Payment'+(type==='new'&&fee?', Rs '+Number(fee).toLocaleString('en-US'):'')};
-const mode=t=>{type=t;price();for(const k of['new','renew'])$(k).setAttribute('aria-pressed',k===t);document.querySelectorAll('.n').forEach(e=>e.hidden=t!=='new');err('')};
+const mode=t=>{type=t;price();for(const k of['new','renew'])$(k).setAttribute('aria-pressed',k===t);document.querySelectorAll('.n').forEach(e=>e.hidden=t!=='new');$('pbox').hidden=t!=='new'||plans.length<2;err('')};
+const choose=k=>{const x=plans.find(p=>p[0]===k);plan=k;fee=x[2];price();for(const b of $('plans').children)b.setAttribute('aria-pressed',b.dataset.k===k)};
 const how=t=>{pay=t;for(const k of['online','cash'])$(k).setAttribute('aria-pressed',k===t);$('sbox').hidden=t==='cash';err('')};
 $('online').onclick=()=>how('online');$('cash').onclick=()=>how('cash');
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('acct').textContent);$('copy').textContent='Copied'}catch{$('copy').hidden=true}};
@@ -57,19 +59,20 @@ const phone=()=>{let n=$('phone').value.replace(/\D/g,'');if(n.startsWith('0092'
 // shrink the photo in the phone so it stays under the 400 KB limit
 const toJpeg=im=>new Promise(async ok=>{let b;for(const[s,q]of[[1200,.75],[1000,.6],[800,.5]]){const k=Math.min(1,s/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(b.size<390000)break}ok(b)});
 $('shot').onchange=e=>{const f=e.target.files[0];pic=null;path='';$('pic').hidden=true;if(!f)return;const u=URL.createObjectURL(f),im=new Image;im.onload=async()=>{pic=await toJpeg(im);URL.revokeObjectURL(u);$('pic').src=URL.createObjectURL(pic);$('pic').hidden=false;err('')};im.onerror=()=>err('This picture could not be opened. Use a JPG or PNG.');im.src=u};
-const SAY={phone:'Enter an 11-digit number starting with 03.',name:'Enter your name.',doj:'Choose a valid joining date.',shot:'Please add the screenshot again.',busy:'Too many forms right now. Please try again in a little while.',pending:'The gym already has a form from this number. Please wait for approval.',exists:'This number is already registered. Tap Renew above.',unknown:'This number is not registered. Tap New member above.'};
+const SAY={phone:'Enter an 11-digit number starting with 03.',name:'Enter your name.',doj:'Choose a valid joining date.',shot:'Please add the screenshot again.',plan:'The gym changed its plans. Please scan the QR code again.',busy:'Too many forms right now. Please try again in a little while.',pending:'The gym already has a form from this number. Please wait for approval.',exists:'This number is already registered. Tap Renew above.',unknown:'This number is not registered. Tap New member above.'};
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
 $('f').onsubmit=async e=>{e.preventDefault();err('');const p=phone(),n=$('name').value.trim();
- if(type==='new'&&!n)return err(SAY.name);if(!/^03\d{9}$/.test(p))return err(SAY.phone);if(type==='new'&&!$('doj').value)return err(SAY.doj);const send=pay==='online'&&pic;
+ if(type==='new'&&!n)return err(SAY.name);if(!/^03\d{9}$/.test(p))return err(SAY.phone);if(type==='new'&&!$('doj').value)return err(SAY.doj);if(type==='new'&&!plan)return err('Choose your plan.');const send=pay==='online'&&pic;
  $('go').disabled=true;$('go').textContent='Sending...';
  try{if(send&&!path){const q=slug+'/'+uuid()+'.jpg',r=await fetch(URL_+'/storage/v1/object/shots/'+q,{method:'POST',headers:{apikey:KEY,'Content-Type':'image/jpeg'},body:pic});if(!r.ok)throw Error(r.status);path=q}
-  const a=await rpc('submit_request',{p_slug:slug,p_type:type,p_name:n,p_phone:p,p_doj:type==='new'?$('doj').value:null,p_shot:send?path:null,p_pay:pay});
+  const a=await rpc('submit_request',{p_slug:slug,p_type:type,p_name:n,p_phone:p,p_doj:type==='new'?$('doj').value:null,p_shot:send?path:null,p_pay:pay,p_plan:type==='new'?plan:'gym'});
   if(a==='ok')say('Form sent',pay==='cash'?'Please pay the cash at the gym counter. The gym will then approve you.':'The gym will check your payment and approve you.','var(--grn)');else if(a==='closed')say('Registration is closed for now','Please ask at the gym counter.','var(--red)');else{if(a==='shot')path='';err(SAY[a]||'The form was not sent. Please try again.')}}
  catch{err('The form was not sent. Check your internet and try again.')}
  $('go').disabled=false;$('go').textContent='Send form'};
 (async()=>{try{const[g]=await rpc('gym_public',{p_slug:slug});if(!g)return say('Gym not found','Please scan the QR code at the gym again.','var(--red)');
  $('gym').textContent=g.name;if(/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/.test(g.photo||'')){const h=document.querySelector('header').style;h.setProperty('--ph','url('+URL_+'/storage/v1/object/public/photos/'+g.photo+')');h.setProperty('--pos','center')}document.title=g.name+' membership';if(!g.is_open)return say('Registration is closed for now','Please ask at the gym counter.','var(--red)');
- fee=g.fee;price();if(g.pay_info){$('acct').textContent=g.pay_info;$('abox').hidden=false}$('msg').hidden=true;$('f').hidden=false}
+ plans=[['both','Gym + Cardio',g.fee_both],['gym','Gym',g.fee],['cardio','Cardio',g.fee_cardio]].filter(p=>p[2]);
+ $('plans').replaceChildren(...plans.map(([k,t,n])=>{const b=document.createElement('button'),a=document.createElement('span'),c=document.createElement('span');b.type='button';b.dataset.k=k;a.textContent=t;c.textContent='Rs '+Number(n).toLocaleString('en-US');b.append(a,c);b.onclick=()=>choose(k);return b}));$('pbox').hidden=plans.length<2;if(plans.length<2)choose('gym');else{plan='';fee=0;price()}if(g.pay_info){$('acct').textContent=g.pay_info;$('abox').hidden=false}$('msg').hidden=true;$('f').hidden=false}
  catch{say('The form did not open','Check your internet and open the page again.','var(--red)')}})();
 }
 </script>
